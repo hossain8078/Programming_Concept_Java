@@ -28,7 +28,7 @@ public class ChequingAccount1 extends BankAccount{
     }
 
     @Override
-    public void withdraw(float amount, Date lastTransaction) {
+    public boolean withdraw(float amount, Date lastTransaction) {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
     

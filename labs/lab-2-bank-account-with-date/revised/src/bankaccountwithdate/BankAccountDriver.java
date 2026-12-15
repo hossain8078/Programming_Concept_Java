@@ -171,8 +171,11 @@ public class BankAccountDriver {
                 int year = input.nextInt();
                 Date depositDate = new Date(day, month, year);
 
-                accounts[i].deposit(amt, depositDate);
-                System.out.println("Deposit successful");
+                if (accounts[i].deposit(amt, depositDate)) {
+                    System.out.println("Deposit successful");
+                } else {
+                    System.out.println("Deposit amount must be more than 0.");
+                }
             }
         }
         if (!found) {

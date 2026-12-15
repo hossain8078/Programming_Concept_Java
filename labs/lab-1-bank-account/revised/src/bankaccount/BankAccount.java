@@ -90,11 +90,13 @@ public class BankAccount {//To create a public class named BankAccount
      * @param amount
      * @param lastTransaction
      */
-    public void deposit(float amount, String lastTransaction) {
+    public boolean deposit(float amount, String lastTransaction) {
         if (amount > 0) {//to check negative amount
             balance += amount;
             this.lastTransaction = lastTransaction;
+            return true;
         }
+        return false;
     }
 
     /**
@@ -103,12 +105,14 @@ public class BankAccount {//To create a public class named BankAccount
      * @param amount will update the balance
      * @param lastTransaction will be updated
      */
-    public void withdraw(float amount, String lastTransaction) {//to create a void type method named withdraw with two parameters
+    public boolean withdraw(float amount, String lastTransaction) {//to create a boolean type method named withdraw with two parameters
         if (amount > 0 && balance >= amount) {//to check negative amount and existing balance is greater than or equal withdraw amount
             balance -= amount;
             this.lastTransaction = lastTransaction;
             System.out.println("Transaction Successfull");
+            return true;
         }
+        return false;
     }
 
     /**
@@ -117,11 +121,10 @@ public class BankAccount {//To create a public class named BankAccount
      * @param account balance will be updated
      * @param lastTransaction will be updated
      */
-    public void transfer(float amount, BankAccount account, String lastTransaction) {//to create a void type method named transfer with three parameters
-        if (amount > 0 && balance >= amount) {
-            this.withdraw(amount, lastTransaction);
-            account.deposit(amount, lastTransaction);
+    public boolean transfer(float amount, BankAccount account, String lastTransaction) {//to create a boolean type method named transfer with three parameters
+        if (withdraw(amount, lastTransaction)) {
+            return account.deposit(amount, lastTransaction);
         }
-
+        return false;
     }
 }

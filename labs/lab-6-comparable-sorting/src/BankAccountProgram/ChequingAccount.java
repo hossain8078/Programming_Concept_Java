@@ -28,15 +28,17 @@ public class ChequingAccount extends BankAccount{
      * @param lastTransaction 
      */
     @Override
-    public void withdraw(float amount, Date lastTransaction) {
+    public boolean withdraw(float amount, Date lastTransaction) {
         //Check if current balance + limit is enough to cover the amount 
         if (amount > 0 && (getBalance() + overDraftLimit) >= amount) {
             // Deduct amount from balance (can result in negative balance)
             setBalance(getBalance() - amount);
             setLastTransaction(lastTransaction);
             System.out.println("Transaction Successful (Chequing)");
+            return true;
         } else {
             System.out.println("Amount exceeds overdraft limit of " + overDraftLimit);
+            return false;
         }
     }
 }

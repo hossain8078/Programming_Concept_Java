@@ -40,14 +40,16 @@ public class SavingsAccount extends BankAccount {
      * Savings accounts do not allow overdrafting.
      */
     @Override
-    public void withdraw(float amount, Date lastTransaction) {
+    public boolean withdraw(float amount, Date lastTransaction) {
         //must have sufficient balance 
         if (amount > 0 && getBalance() >= amount) {
             setBalance(getBalance() - amount);
             setLastTransaction(lastTransaction);
             System.out.println("Transaction Successful (Savings)");
+            return true;
         } else {
             System.out.println("Insufficient funds in Savings Account.");
+            return false;
         }
     }
 }
