@@ -41,20 +41,24 @@ public class FileHandler {
         } 
         catch (FileNotFoundException fnfe) 
         {
-            System.out.println("File not found");
+            System.out.println("File not found, starting with no accounts");
+            return new BankAccount[0];
         } 
         catch (NoSuchElementException nsee) 
         {
             System.out.println("File Format Error");
+            return null;
         } 
         catch (IllegalStateException ise) 
         {
             System.out.println("Error Reading Error");
+            return null;
         } 
         catch (Exception e) 
         {
             System.out.println("An unknown error occoured");
             e.printStackTrace();
+            return null;
         }
         return accounts;
     }

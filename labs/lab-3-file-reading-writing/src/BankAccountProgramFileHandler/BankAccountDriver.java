@@ -17,7 +17,12 @@ public class BankAccountDriver {
     public void getData() {
         FileHandler fh = new FileHandler();
         accounts =fh.getData("233BankAccountTestData.txt");
-        
+        // null means the file is there but could not be read.
+        // Stop here, so Exit and Save does not write over it.
+        if (accounts == null) {
+            System.out.println("Please fix the data file and run the program again.");
+            System.exit(1);
+        }
     }
 /**
      * This method will display option menu for user and ask for user input and return it.
@@ -161,10 +166,13 @@ public void executeChoices(int choice) {
 
                 System.out.print("Enter Year: ");
                 int year = input.nextInt();
-                Date depositDate = new Date(day, month, year);
+                Date depositDate = new Date(year, month, day);
 
-                accounts[i].deposit(amt, depositDate);
-                System.out.println("Deposit successful");
+                if (accounts[i].deposit(amt, depositDate)) {
+                    System.out.println("Deposit successful");
+                } else {
+                    System.out.println("Deposit amount must be more than 0.");
+                }
             }
         }
         if (!found) {
@@ -192,7 +200,7 @@ public void executeChoices(int choice) {
                 System.out.print("Enter Year: ");
                 int year = input.nextInt();
 
-                Date withdrawalDate = new Date(day, month, year);
+                Date withdrawalDate = new Date(year, month, day);
                 accounts[i].withdraw(amt, withdrawalDate);
             }
         }
@@ -234,7 +242,7 @@ public void executeChoices(int choice) {
             // I did not use getNumberInBound method to prompt user for year, as year range is not given.
             System.out.print("Enter Year: ");
             int year = input.nextInt();
-            Date transferDate = new Date(day, month, year);
+            Date transferDate = new Date(year, month, day);
             sender.transfer(amt, receiver, transferDate);
         } else {
             if (sender == null) {

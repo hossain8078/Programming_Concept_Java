@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
  */
 package songprogram;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -11,7 +12,7 @@ import java.util.Scanner;
  * @author User
  */
 public class SongDriver {
-    private ArrayList songs;
+    private ArrayList<Song> songs;
     private Song song;
     private Scanner input= new Scanner (System.in);
     
@@ -50,13 +51,23 @@ public class SongDriver {
         System.out.println("5. Exit from the menu loop");
         System.out.println("----------------------------------");
         System.out.print("Enter your choice: ");
-        return input.nextInt();
+        int choice = input.nextInt();
+        input.nextLine(); // clear the rest of the line
+        return choice;
     }
     /**
      * go through the user's menu choice to the corresponding method to execute
      * @param choice the integer received from the user to execute the respective function.
      */
     public void processChoice(int choice) {
+        try {
+            runChoice(choice);
+        } catch (SQLException e) {
+            // one place for every database error, and the menu keeps running
+            System.out.println("Database error: " + e.getMessage());
+        }
+    }
+    private void runChoice(int choice) throws SQLException {
         if (choice == 1) {
             displayAllSongs();
         } else if (choice == 2) {
@@ -75,20 +86,20 @@ public class SongDriver {
     /**
      * Retrieves all songs from the database using the DAO and prints thheir ID and Titles to thhe console
      */
-    public void displayAllSongs() {
+    public void displayAllSongs() throws SQLException {
         // Local instance as per UML
         SongDAO dao = new SongDAO();
         songs = dao.getSongs();
         
         for (int i = 0; i < songs.size(); i++) {
-            Song s = (Song) songs.get(i);
+            Song s = songs.get(i);
             System.out.println("ID: " + s.getId() + " | Title: " + s.getTitle());
         }
     }
     /**
      * asks the user for a song ID, gets the matching data from database
      */
-    public void getSongById() {
+    public void getSongById() throws SQLException {
         System.out.print("Enter Song ID: ");
         int id = input.nextInt();
         
@@ -106,9 +117,10 @@ public class SongDriver {
      * updates an existing song by ID
      * asks user to give updated information
      */
-    public void updateSongbyId() {
+    public void updateSongbyId() throws SQLException {
         System.out.print("Enter Song ID to update: ");
         int id = input.nextInt();
+        input.nextLine(); // clear the rest of the line, because the next values are read with nextLine
         
         SongDAO dao = new SongDAO();
         song = dao.getSongById(id);
@@ -118,16 +130,19 @@ public class SongDriver {
             System.out.println("Old Title: " + song.getTitle());
             // to promt user to input information of new song.
             System.out.print("Enter New Title: ");
-            song.setTitle(input.next());
+            song.setTitle(input.nextLine());
             
             System.out.print("Enter New Artist: ");
-            song.setArtist(input.next());
+            song.setArtist(input.nextLine());
    
             System.out.print("Enter New Album: ");
-            song.setAlbum(input.next());
+            song.setAlbum(input.nextLine());
             
-            dao.updateSongById(song);
-            System.out.println("Update successful.");
+            if (dao.updateSongById(song) > 0) {
+                System.out.println("Update successful.");
+            } else {
+                System.out.println("Nothing was updated.");
+            }
         } else {
             System.out.println("Song not found.");
         }
@@ -135,12 +150,15 @@ public class SongDriver {
     /**
      * deletes record from database based on user given ID
      */
-    public void DeleteSongbyId() {
+    public void DeleteSongbyId() throws SQLException {
         System.out.print("Enter Song ID to delete: ");
         int id = input.nextInt();
         
         SongDAO dao = new SongDAO();
-        dao.deleteSong(id);
-        System.out.println("Record deleted.");
+        if (dao.deleteSong(id) > 0) {
+            System.out.println("Record deleted.");
+        } else {
+            System.out.println("Song not found.");
+        }
     }
 }

@@ -45,12 +45,14 @@ public abstract class BankAccount {
      * @param amount will be added to balance each time if it is more then zero
      * @param lastTransaction value will be updated
      */
-    public void deposit(float amount, Date lastTransaction) {
+    public boolean deposit(float amount, Date lastTransaction) {
         //to check negative amount
         if (amount > 0) {
             balance = balance + amount;
             this.lastTransaction = lastTransaction;
+            return true;
         }
+        return false;
     }
 
     /**
@@ -59,12 +61,13 @@ public abstract class BankAccount {
      * @param otherAccount, this account is other account or receiving account
      * @param lastTransaction will be updated every time
      */
-    public void transfer(float amount, BankAccount otherAccount, Date lastTransaction) {
-        if (amount > 0 && balance >= amount) {
-            withdraw(amount, lastTransaction);
-            otherAccount.deposit(amount, lastTransaction);
+    public boolean transfer(float amount, BankAccount otherAccount, Date lastTransaction) {
+        // withdraw decides, so a chequing account can use its overdraft
+        if (withdraw(amount, lastTransaction)) {
+            return otherAccount.deposit(amount, lastTransaction);
         } else {
             System.out.println("Amount Can not be transfered.");
+            return false;
         }
     }
 
@@ -73,6 +76,6 @@ public abstract class BankAccount {
      * @param amount will be deducted from balance every time if is positive and greater than and equal balance
      * @param lastTransaction
      */
-    public abstract void withdraw(float amount, Date lastTransaction);
+    public abstract boolean withdraw(float amount, Date lastTransaction);
 
 }

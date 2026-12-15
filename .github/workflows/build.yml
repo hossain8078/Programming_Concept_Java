@@ -1,11 +1,11 @@
-# Compiles every Java project in this repo on each push and pull request.
+# Compiles every Java project in this repo on each push and pull request,
+# then runs them to check the results. The database programs use a real SQL Server.
 # A green check means everything builds and the quick run checks pass.
 # A red X means there is a compile error or a program gave the wrong output.
 name: Java Build
 
 on:
   push:
-    branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -16,7 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Get the code
@@ -80,11 +80,70 @@ jobs:
           test "$(wc -l < order.txt)" -eq 10
           sort -c order.txt
 
-      - name: Check the final project server accepts a client
-        # No SQL Server here, so this only checks the socket and the thread pool side
+      - name: Check refused transactions (Labs 1 and 5)
         run: |
-          timeout 10 java -cp build/final-project/submitted finalproject.Server > server.log 2>&1 &
+          # Lab 1: withdraw more than the balance, it must not say it worked
+          printf '5\n1005\n9999\n01/01/26\n7\n' |
+            java -cp build/labs/lab-1-bank-account/revised bankaccount.BankAccountDriver > out.txt
+          grep -q "Amount can not be withdrawn" out.txt
+          if grep -q "Successfull" out.txt; then exit 1; fi
+          # Lab 5: account 1005 has 76.57 and an overdraft of 10.50.
+          # 80 works with the overdraft, the second 80 must be refused.
+          printf '7\n1005\n1001\n80\n7\n1005\n1001\n80\n8\n' |
+            java -cp build/labs/lab-5-abstract-accounts BankAccountProgram.BankAccountDriver > out.txt
+          test "$(grep -c 'transfer successful' out.txt)" -eq 1
+          grep -q "Amount Can not be transfered" out.txt
+
+      - name: Check the Lab 3 data file
+        run: |
+          run() { java -cp "$GITHUB_WORKSPACE/build/labs/lab-3-file-reading-writing" BankAccountProgramFileHandler.BankAccountDriver; }
+          mkdir -p lab3 && cd lab3
+          echo "No file: the program starts with no accounts"
+          printf '1\n8\n' | run | grep "File not found"
+          echo "Date order: June 15, 2026"
+          printf '1\n1001 Danny Vito D 3200.5 2023 9 7\n' > 233BankAccountTestData.txt
+          printf '4\n1001\n100\n15\n6\n2026\n8\n' | run > out.txt
+          grep "1001 Danny Vito D 3300.5 2026 6 15" 233BankAccountTestData.txt
+          echo "Broken file: it is not overwritten"
+          echo "2 this is not an account" > 233BankAccountTestData.txt
+          if printf '8\n' | run > out.txt; then exit 1; fi
+          grep "this is not an account" 233BankAccountTestData.txt
+
+      - name: Check the server with no database
+        run: |
+          javac -cp build/final-project/revised -d build/tests .github/tests/SongServerTest.java
+          java -cp build/final-project/revised finalproject.Server > server.log 2>&1 &
+          server=$!
           sleep 3
-          timeout 2 bash -c 'exec 3<>/dev/tcp/127.0.0.1/3202; sleep 1'  || true
-          cat server.log
-          grep -q "Client Connected" server.log
+          java -cp build/tests:build/final-project/revised SongServerTest nodb
+          kill $server
+
+      - name: Start SQL Server
+        # A new password for every run, so there is no password in the repo
+        run: |
+          password="Aa1!$(openssl rand -hex 12)"
+          echo "::add-mask::$password"
+          echo "SONGS_DB_USER=sa" >> "$GITHUB_ENV"
+          echo "SONGS_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" \
+            -p 1434:1433 mcr.microsoft.com/mssql/server:2022-latest
+          curl -fsSL -o mssql-jdbc.jar \
+            https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/12.8.1.jre11/mssql-jdbc-12.8.1.jre11.jar
+
+      - name: Create the Songs database
+        run: java -cp build/tests:build/final-project/revised:mssql-jdbc.jar SongServerTest setup
+
+      - name: Check the final project with SQL Server
+        run: |
+          java -cp build/final-project/revised:mssql-jdbc.jar finalproject.Server > server.log 2>&1 &
+          sleep 3
+          java -cp build/tests:build/final-project/revised SongServerTest run || { cat server.log; exit 1; }
+
+      - name: Check Lab 7 with SQL Server
+        # Changes song 1 to a title with spaces and an apostrophe, then deletes song 2 two times
+        run: |
+          printf "1\n3\n1\nDon't Look Back\nNew Artist\nNew Album\n2\n1\n4\n2\n4\n2\n5\n" |
+            java -cp build/labs/lab-7-song-database:mssql-jdbc.jar songprogram.SongDriver | tee out.txt
+          grep -q "Found: Don't Look Back by New Artist" out.txt
+          grep -q "Record deleted." out.txt
+          grep -q "Song not found." out.txt

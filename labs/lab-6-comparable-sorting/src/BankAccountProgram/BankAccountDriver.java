@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package BankAccountProgram;
+import java.time.LocalDate;
 import java.util.Scanner;
 import java.util.Arrays;
 
@@ -215,7 +216,7 @@ public class BankAccountDriver {
                 System.out.print("Enter Withdraw Amount: ");
                 float amount = input.nextFloat();
 
-                accounts[i].withdraw(amount, new Date(2026, 2, 4));
+                accounts[i].withdraw(amount, today());
                 found = true;
             }
         }
@@ -235,14 +236,16 @@ public class BankAccountDriver {
         for (int i = 0; i < accounts.length; i++) {
             if (accounts[i] != null && accounts[i].getAccountNumber() == id) {
                 System.out.print("Enter Deposit Amount: ");
-                accounts[i].deposit(input.nextFloat(), new Date(2026, 2, 3));
+                if (accounts[i].deposit(input.nextFloat(), today())) {
+                    System.out.println("Deposit Successful.");
+                } else {
+                    System.out.println("Deposit amount must be more than 0.");
+                }
                 found = true;
             }
         }
         if (!found) {
             System.out.println("Account ID: " + id + " does not exist.");
-        } else {
-            System.out.println("Deposit Successful.");
         }
     }
 
@@ -276,9 +279,9 @@ public class BankAccountDriver {
 
             // This calls the transfer method in the parent class
             // 'receiver' is passed in as the 'otherAccount' of the transfer method
-            sender.transfer(amount, receiver, new Date(2026, 2, 4));
-
-            System.out.println("$" + amount + " transfer successful from " + senderID + " to " + receiverID);
+            if (sender.transfer(amount, receiver, today())) {
+                System.out.println("$" + amount + " transfer successful from " + senderID + " to " + receiverID);
+            }
         } else {
             System.out.println("One or both accounts not found.");
         }
@@ -289,6 +292,14 @@ public class BankAccountDriver {
      */
     public void menuOption8() {
         System.out.println("Thank you for using our Bank Account Program.");
+    }
+
+    /**
+     * @return today's date, used for every new transaction
+     */
+    public Date today() {
+        LocalDate now = LocalDate.now();
+        return new Date(now.getYear(), now.getMonthValue(), now.getDayOfMonth());
     }
 
     /**

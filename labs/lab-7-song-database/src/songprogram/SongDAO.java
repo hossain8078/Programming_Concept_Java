@@ -1,169 +1,126 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package songprogram;
 import java.sql.Connection;
-import java.sql.Statement;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
-import java.util.*;
+import java.util.ArrayList;
+
 /**
- *
- * @author User
+ * Handles all database operations.
+ * Every value goes in through a ? in a PreparedStatement, so a title like
+ * Don't Stop works and nobody can change the SQL by typing in a text box.
+ * try (...) closes the connection by itself, also when there is an error.
+ * @author Alamgir
  */
 public class SongDAO {
+
     /**
-     * This function establishes a connection to the sql database and retrun it
-     * @return Connection -returns the connection to the database
+     * Connects to the Songs database.
+     * The login is not in the code. It is read from environment variables:
+     * SONGS_DB_USER, SONGS_DB_PASSWORD and, only if the server is different, SONGS_DB_URL
+     * @return the open connection
+     * @throws SQLException if the login is missing or the database can not be reached
      */
-    public Connection getConnection()
+    public Connection getConnection() throws SQLException
     {
-        Connection conn=null;
-        try{
-          // Tells the DriverManager how to talk to the database using the JDBC Driver
-          Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
-          
-          // Connection string for the local SQL server
-          String connectionUrl ="jdbc:sqlserver://localhost:1434;"+
-                   "DatabaseName=Songs;"+
-                    "User=javaApps;"+ 
-                    "Password=Java233;";
-          conn = DriverManager.getConnection(connectionUrl);
-          return conn;       
-        }
-        catch(Exception e)
+        String url = System.getenv("SONGS_DB_URL");
+        if (url == null)
         {
-            System.out.println("An error occured when establishing the connection"+
-                    "to the database");
-            e.printStackTrace();
-         }
-        // return the connection
-        return conn;
+            url = "jdbc:sqlserver://localhost:1434;databaseName=Songs;trustServerCertificate=true";
+        }
+        String user = System.getenv("SONGS_DB_USER");
+        String password = System.getenv("SONGS_DB_PASSWORD");
+        if (user == null || password == null)
+        {
+            throw new SQLException("Set SONGS_DB_USER and SONGS_DB_PASSWORD first");
+        }
+        return DriverManager.getConnection(url, user, password);
     }
-    
+
     /**
-     * Establish a connection with the database and get back a list of all songs.
-     * Retrieves all songs
-     * @return ArrayList -an arraylist of songs returned from the database;
+     * @return all songs in the database
      */
-    public ArrayList getSongs()
+    public ArrayList<Song> getSongs() throws SQLException
     {
-        ArrayList songs= new ArrayList();
-        //Establish connection with the database
-        Connection conn = getConnection();
-        try {
-        //create an sql statement
-        Statement stmt= conn.createStatement();
-        String query="SELECT id, title, artist, releaseYear, genreId, album FROM Songs";
-        //send that sql statement
-        ResultSet rs=stmt.executeQuery(query);
-        //parse the results
-        //it will  read every data rest, every time any data left it will loop
-        while(rs.next())
+        ArrayList<Song> songs = new ArrayList<>();
+        String query = "SELECT id, title, artist, releaseYear, genreId, album FROM Songs";
+        try (Connection conn = getConnection();
+                PreparedStatement stmt = conn.prepareStatement(query);
+                ResultSet rs = stmt.executeQuery())
         {
-          // store the data from the result set as a Song object
-            Song s = new Song(rs.getInt(1),//id
-                    rs.getString(2),// title
-                    rs.getString(3),//artist
-                    rs.getInt(4),//Release Year
-                    rs.getInt(5),//genreId
-                    rs.getString(6));//album
-            //add the song to the ArrayList
-            songs.add(s);
-        }
-        //close the connection with the database
-        conn.close();
-        } catch (SQLException sqle) {
-            System.out.println("There was an error with the SQL sent to the server"+
-                    "When retriving all songs");
-            sqle.printStackTrace();
-        }   
-        catch(Exception e)
-        {
-            System.out.println("There was an unknown error"+
-                    "When retreiving all songs");
-            e.printStackTrace();
+            while (rs.next())
+            {
+                songs.add(readSong(rs));
+            }
         }
         return songs;
     }
-    /**Retrieves a specific song record from the databased by id
-     * 
-     * @param id thhe unique integer ID of the song to search for
-     * @return song that match against id.
-     */
-    public Song getSongById(int id) {
-        Song s = null;
-        Connection conn = getConnection();
-        try {
-            Statement stmt = conn.createStatement();
-            String query = "SELECT id, title, artist, releaseYear, genreId, album FROM Songs WHERE id=" + id;
-            ResultSet rs = stmt.executeQuery(query);
-            if (rs.next()) {
-                s = new Song(
-                        Integer.parseInt(rs.getString(1)),//song id
-                        rs.getString(2),//song title
-                        rs.getString(3),//song artist
-                        Integer.parseInt(rs.getString(4)), //song release year
-                        Integer.parseInt(rs.getString(5)),//song genre id
-                        rs.getString(6));//song album
-            }
-            conn.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return s;
-    }
+
     /**
-     * Establishes a connection with the database and sends an update command
-     * to update the song with the corresponding ID
-     * @param s the information we need to update the database
+     * @param id the song to find
+     * @return the song, or null if there is no song with this ID
      */
-    public void updateSongById(Song s)
+    public Song getSongById(int id) throws SQLException
     {
-        // stablish a connection with the database
-        Connection conn= getConnection();
-        try
+        String query = "SELECT id, title, artist, releaseYear, genreId, album FROM Songs WHERE id = ?";
+        try (Connection conn = getConnection();
+                PreparedStatement stmt = conn.prepareStatement(query))
         {
-        Statement stmt =conn.createStatement();
-        // create a statement to send
-        String query ="UPDATE Songs SET "+
-                "title='"+s.getTitle()+"',"+
-                "artist='"+s.getArtist()+"',"+
-                "releaseYear='"+s.getReleaseYear()+"',"+
-                "genreId="+s.getGenreId()+","+
-                "album='"+s.getAlbum()+"'"+
-                "WHERE id="+s.getId();
-        //send our statement to the database. execute update is also for inserting and deleting
-        stmt.executeUpdate(query);
-        //close our statement with the database
-        conn.close();
+            stmt.setInt(1, id);
+            try (ResultSet rs = stmt.executeQuery())
+            {
+                if (rs.next())
+                {
+                    return readSong(rs);
+                }
+            }
         }
-        catch (Exception e)
+        return null;
+    }
+
+    /**
+     * Updates all columns of the song with this ID.
+     * @param s the song with the new values
+     * @return number of rows changed, 0 if the ID does not exist
+     */
+    public int updateSongById(Song s) throws SQLException
+    {
+        String update = "UPDATE Songs SET title = ?, artist = ?, album = ?, releaseYear = ?, genreId = ? WHERE id = ?";
+        try (Connection conn = getConnection();
+                PreparedStatement stmt = conn.prepareStatement(update))
         {
-            e.printStackTrace();
+            stmt.setString(1, s.getTitle());
+            stmt.setString(2, s.getArtist());
+            stmt.setString(3, s.getAlbum());
+            stmt.setInt(4, s.getReleaseYear());
+            stmt.setInt(5, s.getGenreId());
+            stmt.setInt(6, s.getId());
+            return stmt.executeUpdate();
         }
     }
+
     /**
-     * Deletes a song from the database based on ID
-     * @param id of the song to delete
+     * Deletes one song.
+     * @param id the song to delete
+     * @return number of rows deleted, 0 if the ID does not exist
      */
-    public void deleteSong (int id){
-        
-        // establish a connection with the database
-        Connection conn = getConnection();
-        try{
-            Statement stmt=conn.createStatement();
-            //sql query to delete string
-            String delete ="DELETE FROM Songs WHERE Id="+id;
-            stmt.executeUpdate(delete);
-            //close our statement with the database
-            conn.close();
+    public int deleteSong(int id) throws SQLException
+    {
+        try (Connection conn = getConnection();
+                PreparedStatement stmt = conn.prepareStatement("DELETE FROM Songs WHERE id = ?"))
+        {
+            stmt.setInt(1, id);
+            return stmt.executeUpdate();
         }
-        catch(Exception e){
-            e.printStackTrace();
-        }
+    }
+
+    /**
+     * Makes a Song from the row the ResultSet is on now.
+     */
+    private Song readSong(ResultSet rs) throws SQLException
+    {
+        return new Song(rs.getInt(1), rs.getString(2), rs.getString(3),
+                rs.getInt(4), rs.getInt(5), rs.getString(6));
     }
 }

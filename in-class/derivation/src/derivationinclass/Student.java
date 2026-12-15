@@ -18,12 +18,13 @@ public class Student extends Person {
         super (firstName, lastName, middleInit);
         this.id=id;
         this.programName=programName;
+        this.Score=Score;
     }
     public int getId () {return id;}
     public String getProgamName () {return programName;}
     
     public void setId (int id) {this.id =id;}
-    public void setProgamName (String position) {this.programName=programName;}
+    public void setProgamName (String programName) {this.programName=programName;}
     
     @Override
     public String toString()

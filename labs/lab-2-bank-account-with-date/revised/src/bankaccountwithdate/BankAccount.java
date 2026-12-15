@@ -104,24 +104,28 @@ public class BankAccount {
  * @param amount
  * @param lastTransaction 
  */
-    public void deposit(float amount, Date lastTransaction) {
+    public boolean deposit(float amount, Date lastTransaction) {
         if (amount > 0) {//to check negative amount
             balance = balance + amount;
             this.lastTransaction = lastTransaction;
+            return true;
         }
+        return false;
     }
 /**
  * this method will do withdrawal
  * @param amount
  * @param lastTransaction 
  */
-    public void withdraw(float amount, Date lastTransaction) {
+    public boolean withdraw(float amount, Date lastTransaction) {
         if (amount > 0 && balance >= amount) {//to check negative amount and existing balance is greater than or equal withdraw amount
             balance = balance - amount;
             this.lastTransaction = lastTransaction;
             System.out.println("Transaction Successfull");
+            return true;
         } else {
             System.out.println("Amount Can not be withdrawn. ");
+            return false;
         }
     }
 /**
@@ -130,12 +134,13 @@ public class BankAccount {
  * @param account
  * @param lastTransaction 
  */
-    public void transfer(float amount, BankAccount account, Date lastTransaction) {
+    public boolean transfer(float amount, BankAccount account, Date lastTransaction) {
         if (amount > 0 && balance >= amount) {//to  check negative amount and insufficient balance
-            this.withdraw(amount, lastTransaction);
-            account.deposit(amount, lastTransaction);
+            withdraw(amount, lastTransaction);
+            return account.deposit(amount, lastTransaction);
         } else {
             System.out.println("Amount Can not be transfered.");
+            return false;
         }
 
     }

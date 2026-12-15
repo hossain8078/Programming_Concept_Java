@@ -123,6 +123,10 @@ public class BankAccountDriver {
         //To prompt user for a number between 1 and accounts.length to choose account to edit
         System.out.print("\nEnter account number to edit 1-" + accounts.length + " :");
         int choice = input.nextInt();
+        if (choice < 1 || choice > accounts.length) {
+            System.out.println("Please enter a number between 1 and " + accounts.length);
+            return;
+        }
 
         //to provide submenu for a field choice to edit
         System.out.println("\nPlease a field to edit");
@@ -166,8 +170,11 @@ public class BankAccountDriver {
                 System.out.println("Date (MM/DD/YY): ");
                 String date = input.next();
                 input.nextLine();
-                accounts[i].deposit(amt, date);
-                System.out.println("Deposit Amount Successfull");
+                if (accounts[i].deposit(amt, date)) {
+                    System.out.println("Deposit Amount Successfull");
+                } else {
+                    System.out.println("Deposit amount must be more than 0.");
+                }
             }
         }
         if (!found) {
@@ -189,8 +196,9 @@ public class BankAccountDriver {
                 System.out.println("Date (MM/DD/YY): ");
                 String date = input.next();
                 input.nextLine();
-                accounts[i].withdraw(amt, date);
-                System.out.println("Withdraw Amount Successfull");
+                if (!accounts[i].withdraw(amt, date)) {
+                    System.out.println("Amount can not be withdrawn.");
+                }
             }
         }
         if (!found) {
@@ -229,7 +237,9 @@ public class BankAccountDriver {
 
             System.out.println("Date: (MM/DD/YY): ");
             String date = input.next();
-            sender.transfer(amt, receiver, date);
+            if (!sender.transfer(amt, receiver, date)) {
+                System.out.println("Amount can not be transferred.");
+            }
         } else {
             System.out.println("One or both account IDs are invalid");
         }

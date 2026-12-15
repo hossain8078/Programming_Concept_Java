@@ -24,9 +24,11 @@ public class Date {
     private int year;
 
     public Date(int day, int month, int year) {
-        this.month = month;
-        this.day = day;
-        this.year = year;
+        // use the setters, so a wrong date is checked here too
+        // year and month first, because setDay needs them
+        setYear(year);
+        setMonth(month);
+        setDay(day);
     }
     public void setDay(int day) {
         int[] days = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -35,7 +37,6 @@ public class Date {
         if (month == 2 && day == 29 && (year % 400 == 0
                 || (year % 4 == 0 && year % 100 != 0))) {
             this.day = day;
-            System.out.println("day is valid");
         
         // to check day input is valid
         } else if (day < 1 || day > days[month]) {
@@ -43,7 +44,6 @@ public class Date {
             System.out.println("day is not valid");
         } else {
             this.day = day;
-            System.out.println("day is valid");
         }
     }
     public void setMonth(int month) {  
